@@ -1,0 +1,157 @@
+{
+  "name": "todo-app-monorepo",
+  "version": "1.0.0",
+  "description": "Advanced To-Do App - Complete Solution with Web, Mobile, and Backend",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend",
+    "mobile"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:mobile": "cd mobile && npm start",
+    "dev:all": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:mobile\"",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "build:mobile": "cd mobile && npm run build",
+    "test": "npm run test:backend && npm run test:frontend && npm run test:mobile",
+    "test:backend": "cd backend && npm test",
+    "test:frontend": "cd frontend && npm test",
+    "test:mobile": "cd mobile && npm test",
+    "test:watch": "concurrently \"npm run test:watch:backend\" \"npm run test:watch:frontend\" \"npm run test:watch:mobile\"",
+    "test:watch:backend": "cd backend && npm run test:watch",
+    "test:watch:frontend": "cd frontend && npm run test:watch",
+    "test:watch:mobile": "cd mobile && npm run test:watch",
+    "test:coverage": "npm run test:coverage:backend && npm run test:coverage:frontend && npm run test:coverage:mobile",
+    "test:coverage:backend": "cd backend && npm run test:coverage",
+    "test:coverage:frontend": "cd frontend && npm run test:coverage",
+    "test:coverage:mobile": "cd mobile && npm run test:coverage",
+    "lint": "npm run lint:backend && npm run lint:frontend && npm run lint:mobile",
+    "lint:backend": "cd backend && npm run lint",
+    "lint:frontend": "cd frontend && npm run lint",
+    "lint:mobile": "cd mobile && npm run lint",
+    "lint:fix": "npm run lint:fix:backend && npm run lint:fix:frontend && npm run lint:fix:mobile",
+    "lint:fix:backend": "cd backend && npm run lint:fix",
+    "lint:fix:frontend": "cd frontend && npm run lint:fix",
+    "lint:fix:mobile": "cd mobile && npm run lint:fix",
+    "format": "npm run format:backend && npm run format:frontend && npm run format:mobile",
+    "format:backend": "cd backend && npm run format",
+    "format:frontend": "cd frontend && npm run format",
+    "format:mobile": "cd mobile && npm run format",
+    "format:check": "npm run format:check:backend && npm run format:check:frontend && npm run format:check:mobile",
+    "format:check:backend": "cd backend && npm run format:check",
+    "format:check:frontend": "cd frontend && npm run format:check",
+    "format:check:mobile": "cd mobile && npm run format:check",
+    "type-check": "npm run type-check:backend && npm run type-check:frontend && npm run type-check:mobile",
+    "type-check:backend": "cd backend && tsc --noEmit",
+    "type-check:frontend": "cd frontend && npm run type-check",
+    "type-check:mobile": "cd mobile && npm run type-check",
+    "clean": "npm run clean:backend && npm run clean:frontend && npm run clean:mobile && npm run clean:root",
+    "clean:backend": "cd backend && npm run clean",
+    "clean:frontend": "cd frontend && npm run clean",
+    "clean:mobile": "cd mobile && npm run clean",
+    "clean:root": "rm -rf node_modules package-lock.json",
+    "install:all": "npm install && npm run install:backend && npm run install:frontend && npm run install:mobile",
+    "install:backend": "cd backend && npm install",
+    "install:frontend": "cd frontend && npm install",
+    "install:mobile": "cd mobile && npm install",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:build": "docker-compose build",
+    "docker:logs": "docker-compose logs -f",
+    "docker:clean": "docker-compose down -v --remove-orphans",
+    "db:migrate": "cd backend && npm run db:migrate",
+    "db:migrate:dev": "cd backend && npm run db:migrate:dev",
+    "db:generate": "cd backend && npm run db:generate",
+    "db:studio": "cd backend && npm run db:studio",
+    "db:reset": "cd backend && npm run db:reset",
+    "db:seed": "cd backend && npm run db:seed",
+    "db:setup": "cd backend && npm run db:setup",
+    "setup": "./scripts/dev-setup.sh setup",
+    "setup:env": "./scripts/dev-setup.sh setup",
+    "start:dev": "./scripts/dev-setup.sh start",
+    "stop:dev": "./scripts/dev-setup.sh stop",
+    "logs": "./scripts/dev-setup.sh logs",
+    "status": "./scripts/dev-setup.sh status",
+    "health": "./scripts/dev-setup.sh check",
+    "analyze": "npm run analyze:frontend",
+    "analyze:frontend": "cd frontend && npm run analyze",
+    "storybook": "cd frontend && npm run storybook",
+    "build-storybook": "cd frontend && npm run build-storybook",
+    "security:audit": "npm audit && cd backend && npm audit && cd ../frontend && npm audit && cd ../mobile && npm audit",
+    "security:fix": "npm audit fix && cd backend && npm audit fix && cd ../frontend && npm audit fix && cd ../mobile && npm audit fix",
+    "outdated": "npm outdated && cd backend && npm outdated && cd ../frontend && npm outdated && cd ../mobile && npm outdated",
+    "update": "npm update && cd backend && npm update && cd ../frontend && npm update && cd ../mobile && npm update",
+    "ci": "npm run lint && npm run type-check && npm run test && npm run build",
+    "prepare": "husky install",
+    "commit": "git-cz",
+    "release": "standard-version",
+    "release:major": "standard-version --release-as major",
+    "release:minor": "standard-version --release-as minor",
+    "release:patch": "standard-version --release-as patch"
+  },
+  "keywords": [
+    "todo",
+    "task-management",
+    "monorepo",
+    "typescript",
+    "react",
+    "react-native",
+    "express",
+    "postgresql",
+    "redis"
+  ],
+  "author": "Todo App Team",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0",
+    "@commitlint/cli": "^18.4.3",
+    "@commitlint/config-conventional": "^18.4.3",
+    "commitizen": "^4.3.0",
+    "cz-conventional-changelog": "^3.3.0",
+    "standard-version": "^9.5.0",
+    "cross-env": "^7.0.3",
+    "rimraf": "^5.0.5"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  },
+  "commitlint": {
+    "extends": ["@commitlint/config-conventional"]
+  },
+  "config": {
+    "commitizen": {
+      "path": "cz-conventional-changelog"
+    }
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "lint-staged",
+      "commit-msg": "commitlint -E HUSKY_GIT_PARAMS"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/todo-app.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/todo-app/issues"
+  },
+  "homepage": "https://github.com/your-org/todo-app#readme"
+}
