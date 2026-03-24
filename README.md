@@ -95,9 +95,12 @@
 ```
 - Docker & Docker Compose
 - GitHub Actions (CI/CD)
-- Nginx (Load balancer)
+- Nginx (Load balancer & Reverse proxy)
 - Monitoring & Analytics
-- Automated Testing
+- Automated Testing & Quality Gates
+- Security Scanning (Snyk, CodeQL)
+- Performance Testing (Lighthouse, Artillery)
+- Container Security (Trivy)
 ```
 
 ---
@@ -223,6 +226,31 @@ npx expo start
 
 ---
 
+## 🚀 CI/CD Pipeline
+
+### مراحل التطوير التلقائي
+```
+🔍 Code Quality Check ➜ 🔒 Security Scan ➜ 🧪 Tests ➜ 🏗️ Build ➜ 🐳 Docker ➜ 🚀 Deploy ➜ 📊 Monitor
+```
+
+### Workflows المتاحة
+- **CI/CD الأساسي**: [`ci-cd.yml`](./.github/workflows/ci-cd.yml)
+- **فحص الأمان**: [`security-scan.yml`](./.github/workflows/security-scan.yml)
+- **اختبار الأداء**: [`performance-test.yml`](./.github/workflows/performance-test.yml)
+
+### Environment Deployments
+- **Staging**: تلقائياً من branch `develop`
+- **Production**: تلقائياً من branch `main` أو manual deployment
+
+### Monitoring & Alerts
+- **Real-time monitoring** مع Prometheus & Grafana
+- **تنبيهات فورية** عبر Slack للفشل أو النجاح
+- **Performance tracking** مع معايير محددة
+
+للمزيد من التفاصيل، اطلع على [دليل CI/CD](./docs/CI_CD_GUIDE.md)
+
+---
+
 ## 🧪 الاختبارات
 
 ### تشغيل الاختبارات
@@ -250,19 +278,45 @@ npm run test:all
 
 ## 🚀 النشر
 
-### Development
+### Development Environment
 ```bash
-docker-compose up
+# التطوير المحلي
+docker-compose up -d
+
+# أو باستخدام script مخصص
+./scripts/dev-setup.sh start
 ```
 
-### Staging
+### Staging Environment
 ```bash
-npm run deploy:staging
+# تلقائي عبر GitHub Actions (develop branch)
+git push origin develop
+
+# أو يدوي باستخدام deployment script
+./scripts/deploy.sh staging
 ```
 
-### Production
+### Production Environment
 ```bash
-npm run deploy:production
+# تلقائي عبر GitHub Actions (main branch)
+git push origin main
+
+# أو يدوي باستخدام deployment script
+./scripts/deploy.sh production
+
+# أو عبر manual workflow dispatch في GitHub Actions
+```
+
+### Deployment Scripts
+```bash
+# عرض خيارات النشر
+./scripts/deploy.sh --help
+
+# نشر مع خيارات محددة
+./scripts/deploy.sh production --tag v1.2.3 --no-backup
+
+# مراقبة النشر
+./scripts/monitoring.sh health
 ```
 
 ---
