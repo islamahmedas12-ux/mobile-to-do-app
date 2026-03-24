@@ -1,0 +1,135 @@
+name: 🐛 تقرير خطأ
+description: أبلغ عن خطأ لمساعدتنا في التحسين
+title: "[BUG] "
+labels: ["bug", "needs-triage"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        شكراً لك على الإبلاغ عن هذا الخطأ! يرجى تقديم أكبر قدر من التفاصيل لمساعدتنا في إصلاحه.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: وصف المشكلة
+      description: وصف واضح ومفصل للمشكلة
+      placeholder: اشرح ما حدث...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: خطوات إعادة الإنتاج
+      description: خطوات لإعادة إنتاج السلوك
+      placeholder: |
+        1. اذهب إلى '...'
+        2. انقر على '...'
+        3. قم بالتمرير إلى '...'
+        4. انظر للخطأ
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: السلوك المتوقع
+      description: وصف واضح ومفصل لما توقعت حدوثه
+      placeholder: توقعت أن...
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: السلوك الفعلي
+      description: وصف واضح ومفصل لما حدث فعلاً
+      placeholder: ما حدث فعلاً هو...
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: لقطات الشاشة
+      description: إذا أمكن، أضف لقطات شاشة لمساعدتنا في شرح مشكلتك
+      placeholder: اسحب وأسقط الصور هنا أو انسخ/ألصق
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: المكون المتأثر
+      description: أي جزء من التطبيق يواجه المشكلة؟
+      options:
+        - Backend API
+        - Frontend Web
+        - Mobile App
+        - Database
+        - Authentication
+        - CI/CD
+        - Infrastructure
+        - Documentation
+        - غير متأكد
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: الأولوية
+      description: ما مستوى أهمية هذا الخطأ؟
+      options:
+        - Low - مشكلة بسيطة
+        - Medium - مشكلة متوسطة
+        - High - مشكلة مهمة
+        - Critical - مشكلة حرجة
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: الإصدار
+      description: أي إصدار من التطبيق تستخدم؟
+      placeholder: مثال v1.2.3
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: البيئة
+      description: معلومات عن البيئة التي ظهرت فيها المشكلة
+      placeholder: |
+        - OS: [مثال iOS 15.0]
+        - Browser: [مثال Chrome 96]
+        - Device: [مثال iPhone 12]
+        - App Version: [مثال 1.2.3]
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: السجلات
+      description: أي سجلات أو رسائل خطأ ذات صلة
+      placeholder: |
+        الصق هنا أي سجلات أو رسائل خطأ...
+      render: text
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: معلومات إضافية
+      description: أي سياق آخر حول المشكلة
+      placeholder: أي معلومات أخرى قد تكون مفيدة...
+
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: التحقق
+      description: يرجى التأكد من النقاط التالية
+      options:
+        - label: بحثت في Issues الموجودة ولم أجد مشكلة مماثلة
+          required: true
+        - label: اتبعت خطوات استكشاف الأخطاء في التوثيق
+          required: true
+        - label: المشكلة قابلة للإعادة والإنتاج
+          required: true

@@ -1,0 +1,32 @@
+# ZAP Scanning Rules
+# Format: ID	THRESHOLD	[RULE_DESCRIPTION]
+
+# Ignore known false positives
+10021	OFF	X-Content-Type-Options Header Missing
+10096	OFF	Timestamp Disclosure - Unix
+10109	OFF	Modern Web Application
+10015	OFF	Incomplete or No Cache-control Header Set
+
+# High priority security checks
+40018	ON	SQL Injection
+40019	ON	SQL Injection - MySQL
+40020	ON	SQL Injection - Hypersonic SQL
+40021	ON	SQL Injection - Oracle
+40022	ON	SQL Injection - PostgreSQL
+90018	ON	SQL Injection - SQLite
+
+# XSS checks
+40012	ON	Cross Site Scripting (Reflected)
+40013	ON	Cross Site Scripting (Persistent)
+40014	ON	Cross Site Scripting (Persistent) - Prime
+40016	ON	Cross Site Scripting (Persistent) - Spider
+40017	ON	Cross Site Scripting (DOM Based)
+
+# Authentication checks
+10011	ON	Cookie Without Secure Flag
+10010	ON	Cookie No HttpOnly Flag
+90022	ON	Application Error Disclosure
+
+# Information disclosure
+10027	ON	Information Disclosure - Suspicious Comments
+10049	ON	Content Cacheability

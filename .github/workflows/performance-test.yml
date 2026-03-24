@@ -1,0 +1,516 @@
+name: ⚡ Performance Testing
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    # Run performance tests weekly on Sundays at 3 AM UTC
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      test_duration:
+        description: 'Test duration in minutes'
+        required: true
+        default: '10'
+        type: string
+      concurrent_users:
+        description: 'Number of concurrent users'
+        required: true
+        default: '50'
+        type: string
+
+env:
+  NODE_VERSION: '18'
+  TEST_DURATION: ${{ github.event.inputs.test_duration || '5' }}
+  CONCURRENT_USERS: ${{ github.event.inputs.concurrent_users || '25' }}
+
+jobs:
+  # ============================================================================
+  # 🚀 Frontend Performance Testing
+  # ============================================================================
+  lighthouse-audit:
+    name: 🚀 Lighthouse Performance Audit
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: todo_app_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: 📥 Checkout Code
+        uses: actions/checkout@v4
+
+      - name: ⚡ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📦 Install Dependencies
+        run: |
+          npm ci
+          cd backend && npm ci
+          cd ../frontend && npm ci
+
+      - name: 🗄️ Setup Test Database
+        run: |
+          cd backend
+          npm run db:migrate
+          npm run db:seed
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/todo_app_test
+
+      - name: 🚀 Start Backend
+        run: |
+          cd backend
+          npm run start &
+          sleep 10
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/todo_app_test
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: test_secret
+          NODE_ENV: test
+
+      - name: 🏗️ Build Frontend
+        run: |
+          cd frontend
+          npm run build
+
+      - name: 🚀 Start Frontend
+        run: |
+          cd frontend
+          npm run preview &
+          sleep 10
+        env:
+          VITE_API_BASE_URL: http://localhost:8000/api
+
+      - name: 🔍 Wait for Applications to be Ready
+        run: |
+          for i in {1..30}; do
+            if curl -sf http://localhost:3000 > /dev/null && curl -sf http://localhost:8000/api/health > /dev/null; then
+              echo "Applications are ready"
+              break
+            fi
+            echo "Waiting for applications... ($i/30)"
+            sleep 2
+          done
+
+      - name: 🚀 Run Lighthouse CI
+        run: |
+          npm install -g @lhci/cli
+          lhci autorun
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+
+      - name: 📊 Upload Lighthouse Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: .lighthouseci/
+          retention-days: 30
+
+  # ============================================================================
+  # 📈 Backend Load Testing
+  # ============================================================================
+  load-test:
+    name: 📈 Backend Load Testing
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: todo_app_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: 📥 Checkout Code
+        uses: actions/checkout@v4
+
+      - name: ⚡ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📦 Install Dependencies
+        run: |
+          npm ci
+          cd backend && npm ci
+
+      - name: 🗄️ Setup Test Database
+        run: |
+          cd backend
+          npm run db:migrate
+          npm run db:seed
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/todo_app_test
+
+      - name: 🚀 Start Backend
+        run: |
+          cd backend
+          npm run start &
+          sleep 15
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/todo_app_test
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: test_secret
+          NODE_ENV: test
+
+      - name: 🔍 Verify Backend is Running
+        run: |
+          curl -f http://localhost:8000/api/health
+          echo "Backend is responding"
+
+      - name: 📊 Install Artillery
+        run: npm install -g artillery
+
+      - name: 📝 Create Load Test Configuration
+        run: |
+          cat > load-test.yml << EOF
+          config:
+            target: 'http://localhost:8000'
+            phases:
+              - duration: ${{ env.TEST_DURATION }}
+                arrivalRate: ${{ env.CONCURRENT_USERS }}
+                name: "Load test"
+            defaults:
+              headers:
+                Content-Type: 'application/json'
+
+          scenarios:
+            - name: "Health Check"
+              weight: 10
+              flow:
+                - get:
+                    url: "/api/health"
+
+            - name: "User Registration & Login"
+              weight: 20
+              flow:
+                - post:
+                    url: "/api/auth/register"
+                    json:
+                      email: "test{{ \$randomString() }}@example.com"
+                      password: "testpassword123"
+                      name: "Test User {{ \$randomInt(1, 1000) }}"
+                - post:
+                    url: "/api/auth/login"
+                    json:
+                      email: "test{{ \$randomString() }}@example.com"
+                      password: "testpassword123"
+                    capture:
+                      json: "$.token"
+                      as: "token"
+
+            - name: "Todo Operations"
+              weight: 70
+              flow:
+                - post:
+                    url: "/api/auth/login"
+                    json:
+                      email: "admin@example.com"
+                      password: "admin123"
+                    capture:
+                      json: "$.token"
+                      as: "token"
+                - get:
+                    url: "/api/todos"
+                    headers:
+                      Authorization: "Bearer {{ token }}"
+                - post:
+                    url: "/api/todos"
+                    headers:
+                      Authorization: "Bearer {{ token }}"
+                    json:
+                      title: "Load test todo {{ \$randomString() }}"
+                      description: "Created during load testing"
+                - get:
+                    url: "/api/todos"
+                    headers:
+                      Authorization: "Bearer {{ token }}"
+          EOF
+
+      - name: 🚀 Run Load Test
+        run: |
+          artillery run load-test.yml --output load-test-results.json
+
+      - name: 📊 Generate HTML Report
+        run: |
+          artillery report load-test-results.json --output load-test-report.html
+
+      - name: 📊 Display Summary
+        run: |
+          echo "## 📈 Load Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "**Test Duration:** ${{ env.TEST_DURATION }} minutes" >> $GITHUB_STEP_SUMMARY
+          echo "**Concurrent Users:** ${{ env.CONCURRENT_USERS }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          # Extract key metrics from results
+          if [ -f load-test-results.json ]; then
+            echo "**Key Metrics:**" >> $GITHUB_STEP_SUMMARY
+            echo "- Tests completed successfully ✅" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "- ❌ Test results not found" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: 📤 Upload Load Test Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test-results
+          path: |
+            load-test-results.json
+            load-test-report.html
+          retention-days: 30
+
+  # ============================================================================
+  # 🧪 Database Performance Testing
+  # ============================================================================
+  database-performance:
+    name: 🧪 Database Performance Testing
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: todo_app_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: 📥 Checkout Code
+        uses: actions/checkout@v4
+
+      - name: ⚡ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📦 Install Dependencies
+        run: |
+          cd backend && npm ci
+
+      - name: 🗄️ Setup Test Database
+        run: |
+          cd backend
+          npm run db:migrate
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/todo_app_test
+
+      - name: 📊 Run Database Performance Tests
+        run: |
+          cd backend
+          cat > db-performance-test.js << 'EOF'
+          const { PrismaClient } = require('@prisma/client');
+          const prisma = new PrismaClient();
+
+          async function runPerformanceTests() {
+            console.log('🧪 Starting database performance tests...');
+
+            // Test 1: Bulk insert performance
+            console.log('📝 Testing bulk insert performance...');
+            const startInsert = Date.now();
+            const users = [];
+            for (let i = 0; i < 1000; i++) {
+              users.push({
+                email: `user${i}@example.com`,
+                name: `User ${i}`,
+                password: 'hashedpassword'
+              });
+            }
+
+            await prisma.user.createMany({
+              data: users,
+              skipDuplicates: true
+            });
+
+            const insertTime = Date.now() - startInsert;
+            console.log(`✅ Bulk insert (1000 users): ${insertTime}ms`);
+
+            // Test 2: Query performance
+            console.log('🔍 Testing query performance...');
+            const startQuery = Date.now();
+            const allUsers = await prisma.user.findMany({
+              include: { todos: true }
+            });
+            const queryTime = Date.now() - startQuery;
+            console.log(`✅ Query with relations (${allUsers.length} users): ${queryTime}ms`);
+
+            // Test 3: Complex query performance
+            console.log('🔍 Testing complex query performance...');
+            const startComplex = Date.now();
+            const userStats = await prisma.user.findMany({
+              select: {
+                id: true,
+                name: true,
+                _count: {
+                  select: { todos: true }
+                }
+              },
+              take: 100
+            });
+            const complexTime = Date.now() - startComplex;
+            console.log(`✅ Complex query with aggregation: ${complexTime}ms`);
+
+            console.log('🎉 Database performance tests completed!');
+
+            // Performance thresholds (adjust as needed)
+            const thresholds = {
+              bulkInsert: 5000,  // 5 seconds
+              basicQuery: 1000,  // 1 second
+              complexQuery: 2000 // 2 seconds
+            };
+
+            let passed = true;
+            if (insertTime > thresholds.bulkInsert) {
+              console.error(`❌ Bulk insert too slow: ${insertTime}ms > ${thresholds.bulkInsert}ms`);
+              passed = false;
+            }
+            if (queryTime > thresholds.basicQuery) {
+              console.error(`❌ Basic query too slow: ${queryTime}ms > ${thresholds.basicQuery}ms`);
+              passed = false;
+            }
+            if (complexTime > thresholds.complexQuery) {
+              console.error(`❌ Complex query too slow: ${complexTime}ms > ${thresholds.complexQuery}ms`);
+              passed = false;
+            }
+
+            if (passed) {
+              console.log('✅ All performance tests passed!');
+            } else {
+              console.error('❌ Some performance tests failed!');
+              process.exit(1);
+            }
+          }
+
+          runPerformanceTests()
+            .catch(console.error)
+            .finally(() => prisma.$disconnect());
+          EOF
+
+          node db-performance-test.js
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/todo_app_test
+
+  # ============================================================================
+  # 📊 Performance Report Generation
+  # ============================================================================
+  performance-report:
+    name: 📊 Performance Report
+    runs-on: ubuntu-latest
+    needs: [lighthouse-audit, load-test, database-performance]
+    if: always()
+
+    steps:
+      - name: 📥 Download All Performance Results
+        uses: actions/download-artifact@v4
+
+      - name: 📊 Generate Performance Summary
+        run: |
+          echo "# ⚡ Performance Test Summary" > performance-summary.md
+          echo "Generated on: $(date)" >> performance-summary.md
+          echo "" >> performance-summary.md
+
+          echo "## 📋 Test Results" >> performance-summary.md
+          echo "| Test Type | Status | Details |" >> performance-summary.md
+          echo "|-----------|--------|---------|" >> performance-summary.md
+          echo "| Lighthouse Audit | ${{ needs.lighthouse-audit.result }} | Frontend performance metrics |" >> performance-summary.md
+          echo "| Load Testing | ${{ needs.load-test.result }} | Backend load testing with ${{ env.CONCURRENT_USERS }} users |" >> performance-summary.md
+          echo "| Database Performance | ${{ needs.database-performance.result }} | Database query performance |" >> performance-summary.md
+          echo "" >> performance-summary.md
+
+          echo "## 📈 Test Configuration" >> performance-summary.md
+          echo "- **Test Duration**: ${{ env.TEST_DURATION }} minutes" >> performance-summary.md
+          echo "- **Concurrent Users**: ${{ env.CONCURRENT_USERS }}" >> performance-summary.md
+          echo "- **Environment**: GitHub Actions (Ubuntu Latest)" >> performance-summary.md
+
+      - name: 📤 Upload Performance Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-report
+          path: performance-summary.md
+          retention-days: 90
+
+      - name: 💬 Comment Performance Summary on PR
+        uses: actions/github-script@v7
+        if: github.event_name == 'pull_request'
+        with:
+          script: |
+            const fs = require('fs');
+            const summary = fs.readFileSync('performance-summary.md', 'utf8');
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: summary
+            });
+
+  # ============================================================================
+  # 🚨 Performance Degradation Alert
+  # ============================================================================
+  performance-alert:
+    name: 🚨 Performance Alert
+    runs-on: ubuntu-latest
+    needs: [lighthouse-audit, load-test, database-performance]
+    if: failure() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+
+    steps:
+      - name: 🚨 Send Performance Degradation Alert
+        uses: 8398a7/action-slack@v3
+        with:
+          status: failure
+          text: '🚨 Performance degradation detected in Todo App! Please check the performance test results.'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}

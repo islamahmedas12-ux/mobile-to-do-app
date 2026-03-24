@@ -1,0 +1,136 @@
+name: ✨ طلب ميزة جديدة
+description: اقترح ميزة جديدة لهذا المشروع
+title: "[FEATURE] "
+labels: ["enhancement", "needs-review"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        شكراً لك على اقتراح هذه الميزة! يرجى تقديم أكبر قدر من التفاصيل لمساعدتنا في فهم طلبك.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: المشكلة التي تواجهها
+      description: وصف واضح ومفصل للمشكلة. مثال "أنا محبط دائماً عندما..."
+      placeholder: اشرح المشكلة التي تواجهها...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: الحل المقترح
+      description: وصف واضح ومفصل لما تريد حدوثه
+      placeholder: أريد أن يكون بإمكاني...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: البدائل المدروسة
+      description: وصف أي حلول أو ميزات بديلة فكرت فيها
+      placeholder: فكرت في...
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: المكون المتأثر
+      description: أي جزء من التطبيق سيتأثر بهذه الميزة؟
+      options:
+        - Backend API
+        - Frontend Web
+        - Mobile App
+        - Database
+        - Authentication
+        - UI/UX
+        - Performance
+        - Security
+        - Documentation
+        - Infrastructure
+        - غير متأكد
+      multiple: true
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: الأولوية
+      description: ما مستوى أهمية هذه الميزة؟
+      options:
+        - Low - nice to have
+        - Medium - مفيدة للمستخدمين
+        - High - مطلوبة بشدة
+        - Critical - ضرورية للمشروع
+    validations:
+      required: true
+
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: التعقيد المقدر
+      description: كيف تقدر مستوى تعقيد هذه الميزة؟
+      options:
+        - Simple - تغييرات بسيطة
+        - Medium - تتطلب بعض التطوير
+        - Complex - تتطلب تطوير كبير
+        - Very Complex - تتطلب إعادة تصميم
+        - غير متأكد
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: معايير القبول
+      description: كيف نعرف أن هذه الميزة اكتملت بنجاح؟
+      placeholder: |
+        - [ ] يمكن للمستخدم...
+        - [ ] يعرض النظام...
+        - [ ] تتوفر إعدادات...
+
+  - type: textarea
+    id: mockups
+    attributes:
+      label: تصاميم أو مخططات
+      description: إذا أمكن، أضف تصاميم أو مخططات لتوضيح الميزة
+      placeholder: اسحب وأسقط الصور هنا أو انسخ/ألصق
+
+  - type: textarea
+    id: technical
+    attributes:
+      label: اعتبارات تقنية
+      description: أي اعتبارات تقنية خاصة يجب مراعاتها؟
+      placeholder: |
+        - قاعدة البيانات: ...
+        - API: ...
+        - الأداء: ...
+        - الأمان: ...
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: التبعيات
+      description: هل تعتمد هذه الميزة على ميزات أخرى؟
+      placeholder: تحتاج هذه الميزة إلى...
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: معلومات إضافية
+      description: أي سياق آخر أو لقطات شاشة حول طلب الميزة
+      placeholder: أي معلومات أخرى قد تكون مفيدة...
+
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: التحقق
+      description: يرجى التأكد من النقاط التالية
+      options:
+        - label: بحثت في Issues الموجودة ولم أجد طلب ميزة مماثل
+          required: true
+        - label: هذا الطلب يتماشى مع أهداف المشروع
+          required: true
+        - label: أؤكد أن هذه الميزة ستفيد مستخدمين آخرين
+          required: true
