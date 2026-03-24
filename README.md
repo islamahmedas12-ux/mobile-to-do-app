@@ -137,7 +137,7 @@ mobile-to-do-app/
 
 #### 1. استنساخ المشروع
 ```bash
-git clone <repository-url>
+git clone https://github.com/islamahmedas12-ux/mobile-to-do-app.git
 cd mobile-to-do-app
 ```
 
